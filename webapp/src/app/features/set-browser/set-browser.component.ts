@@ -5,13 +5,24 @@ import { ReferenceDataService } from '../../core/services/reference-data.service
 import { CardDetailModalService } from '../../core/services/card-detail-modal.service';
 import { CardImageComponent } from '../../shared/components/card-image.component';
 import { CardSet, EnrichedCard } from '../../core/models/card.models';
+import { FormsModule } from '@angular/forms';
 
 const DEFAULT_SET_NAME = 'origins';
+
+interface MissingCardRows {
+  cardName: string,
+  setName: string,
+  cardType: string,
+  cardRarity: string | null,
+  quantity: number,
+  isOverNumbered: boolean
+}
+
 
 /** Route: /sets — a two-pane layout, set list on the left, that set's cards as an image grid on the right. */
 @Component({
   selector: 'app-set-browser',
-  imports: [CardImageComponent],
+  imports: [CardImageComponent, FormsModule],
   templateUrl: './set-browser.component.html',
   // See collection-explorer.component.ts for why this is needed.
   host: { class: 'contents' },
@@ -21,6 +32,9 @@ export class SetBrowserComponent implements OnInit {
   protected readonly ownedCardStore = inject(OwnedCardStore);
   protected readonly refData = inject(ReferenceDataService);
   protected readonly modal = inject(CardDetailModalService);
+  protected readonly copiesToAdd = signal(1);
+  protected readonly options: string[] = ["Over numbered", "Signatures"];
+  protected selectedOptions: string[] = [];
 
   protected readonly selectedSetId = signal<number | null>(null);
   /** Reference to the right-hand card grid, used only to reset its scroll position when the set changes — see selectSet() below. */
@@ -28,10 +42,54 @@ export class SetBrowserComponent implements OnInit {
 
   protected readonly loading = computed(() => !this.allCardStore.loaded() || !this.refData.loaded());
 
-  // protected quickAdd(cardId: number): void {
-  //   const next = this.ownedQuantity(cardId) + this.copiesToAdd();
-  //   this.ownedCardStore.setQuantity(cardId, next).subscribe();
-  // }
+  protected onCheckBoxChange(value: string): void{
+    if (this.selectedOptions.includes(value)){
+      this.selectedOptions = this.selectedOptions.filter((item) => item !==value);
+    }
+    else{
+      this.selectedOptions.push(value)
+    }
+  }
+
+  protected exportMissingCards(): void {
+    const missingCards: MissingCardRows[] = [];
+    for (const card of this.cardsInSelectedSet()){
+      const totalOwned = this.ownedQuantity(card.id);
+      if (this.selectedOptions.includes('Over numbered') && card.overNumbered){
+        continue
+      }
+      if (this.selectedOptions.includes('Signatures') && card.signature){
+        continue
+      }
+      if (totalOwned < 3 && !["Legend", "Battlefield"].includes(card.typeName)){ 
+        missingCards.push({cardName: card.cardName, setName: card.setName, cardType: card.typeName, cardRarity: card.rarityName, 
+          quantity: 3 - totalOwned, isOverNumbered: card.overNumbered});
+      }
+      else if (totalOwned === 0 && (card.typeName === "Legend" || card.typeName === "Battlefield")){
+        missingCards.push({cardName: card.cardName, setName: card.setName, cardType: card.typeName, cardRarity: card.rarityName, 
+          quantity: 1, isOverNumbered: card.overNumbered});
+      }
+    }
+
+    const headers = "Card Name,Set Name,Card Type,Card Rarity,Quantity,Is Overnumbered";
+    const row = missingCards.map(row => `${row.cardName},${row.setName},${row.cardType},${row.cardRarity},${row.quantity},${row.isOverNumbered}`);
+    const csvContent = [headers, ...row].join("\n");
+    const blob = new Blob([csvContent], {type: "text/csv"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url
+    link.download = "missing-cards.csv"
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  protected quickAdd(): void {
+    for (const card of this.cardsInSelectedSet()){
+      const owned = this.ownedQuantity(card.id);
+      const new_quant = owned + this.copiesToAdd();
+      this.ownedCardStore.setQuantity(card.id, new_quant).subscribe();
+    }
+  }
 
   /** Every set, alongside how many of its cards are actually loaded (may be less than the set's real totalCollectorNum if the DB import isn't complete). */
   protected readonly setSummaries = computed(() => {
@@ -61,9 +119,19 @@ export class SetBrowserComponent implements OnInit {
       .cards()
       .filter((c) => c.cardSet === setId)
       .map((c) => this.refData.enrich(c))
-      // `{ numeric: true }` makes localeCompare sort "10" after "9" instead of before it (a
-      // plain string sort would put "10" before "2" — this treats embedded digits as numbers).
-      .sort((a, b) => a.collectorNumber.localeCompare(b.collectorNumber, undefined, { numeric: true }));
+      // Special printings (promos etc.) use a non-numeric prefix like "SP5" instead of a plain
+      // collector number — those get pushed to the end instead of interleaving with the real
+      // 1, 2, 3... sequence. `{ numeric: true }` makes localeCompare sort "10" after "9" instead
+      // of before it (a plain string sort would put "10" before "2" — this treats embedded
+      // digits as numbers), and also correctly orders a lettered suffix like "180a" right after "180".
+      .sort((a, b) => {
+        const aSpecial = !/^\d/.test(a.collectorNumber);
+        const bSpecial = !/^\d/.test(b.collectorNumber);
+        if (aSpecial !== bSpecial) {
+          return aSpecial ? 1 : -1;
+        }
+        return a.collectorNumber.localeCompare(b.collectorNumber, undefined, { numeric: true });
+      });
   });
 
   constructor() {

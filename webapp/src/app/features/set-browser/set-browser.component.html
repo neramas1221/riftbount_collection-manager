@@ -24,7 +24,7 @@
           <li class="shrink-0 md:w-full">
             <button
               type="button"
-              class="flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm transition-colors"
+              class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors"
               [class]="entry.set.id === selectedSetId() ? 'bg-[var(--color-surface-3)] text-[var(--color-text-primary)]' : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text-primary)]'"
               (click)="selectSet(entry.set.id)"
             >
@@ -53,7 +53,18 @@
                null here, but TypeScript can't narrow a *function call's* return type across
                template branches the way it can a plain variable, so this tells it to trust us. -->
           <h2 class="text-base font-semibold">{{ selectedSet()!.setName }}</h2>
-          <p class="text-sm text-[var(--color-text-muted)]">{{ cardsInSelectedSet().length }} of {{ selectedSet()!.totalCollectorNum }} cards loaded</p>
+          <div class="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+            <p class="text-sm text-[var(--color-text-muted)]">{{ cardsInSelectedSet().length }} of {{ selectedSet()!.totalCollectorNum }} cards loaded</p>
+            <label class="text-sm text-[var(--color-text-muted)]" for="quantity">Amound to add</label>
+            <input class="input-field !w-16" type="number" [ngModel]="copiesToAdd()" (ngModelChange)="copiesToAdd.set($event)">
+            <button class="btn-primary !px-2 !py-1 text-xs" type="button" (click)="quickAdd()">Add to collection</button>
+            <button class="btn-primary !px-2 !py-1 text-xs" type="button" (click)="exportMissingCards()">Export missing cards</button>
+            @for (option of options; track option)  {
+              <label class="flex items-center gap-1.5 text-sm">
+                <input (change)="onCheckBoxChange(option)" type="checkbox" class="w-4 h-4 border border-default-medium rounded-xs bg-neutral-secondary-medium focus:ring-2 focus:ring-brand-soft"/>{{option}}
+              </label>
+          }
+          </div>
         </div>
       </header>
 
@@ -62,7 +73,7 @@
           <!-- `group` here is what app-card-image's internal `group-hover:` classes react to —
                hovering anywhere in this button reveals the true colours of an unowned card. -->
           <button type="button" class="group flex flex-col gap-1.5 text-left" (click)="openCard(card.id)">
-            <div class="relative">
+            <div class="relative w-full">
               <app-card-image [card]="card" [owned]="ownedQuantity(card.id) > 0" />
               @if (ownedQuantity(card.id) > 0) {
                 <span class="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">

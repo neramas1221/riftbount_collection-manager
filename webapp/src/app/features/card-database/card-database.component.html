@@ -176,7 +176,7 @@
       <div class="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
         @for (card of filteredCards(); track card.id) {
           <button type="button" class="group flex flex-col gap-1.5 text-left" (click)="openCard(card.id)">
-            <div class="relative">
+            <div class="relative w-full">
               <app-card-image [card]="card" [owned]="ownedQuantity(card.id) > 0" />
               @if (ownedQuantity(card.id) > 0) {
                 <span class="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">

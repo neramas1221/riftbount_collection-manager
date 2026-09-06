@@ -20,8 +20,14 @@
   <span class="min-w-0 flex-1 truncate text-[var(--color-text-secondary)]" [title]="name()">{{ label() }}</span>
   <!-- w-72 (from a previous "make the bars wider" request) badly overflows a phone-width panel
        — this row already has ~100px of other fixed-width content (icon + qty + %), so the bar
-       shrinks to w-16 below `sm` and only takes its full desktop width once there's room. -->
-  <span class="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-[var(--color-surface-3)] sm:w-72">
+       shrinks to w-16 below `@sm` and only takes its full desktop width once there's room.
+       `@sm:` (a container query variant, not `sm:`) matters here: this component renders inside
+       a 3-column dashboard grid, so the space that actually matters is the PANEL's own width,
+       not the whole browser viewport — a `sm:` (viewport) breakpoint would size this bar as if
+       it had the full screen to itself even when its actual column is much narrower, crushing
+       the name text next to it. The container itself is declared with `@container` on the panel
+       wrapper in collection-explorer.component.html. -->
+  <span class="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-[var(--color-surface-3)] @min-[34rem]:w-72">
     <!-- [style.width.%] sets an inline `width: N%` directly from the pct() computed value —
          this is how the bar visually fills proportionally to ownership. -->
     <span class="block h-full rounded-full bg-[var(--color-accent)]" [style.width.%]="pct()"></span>

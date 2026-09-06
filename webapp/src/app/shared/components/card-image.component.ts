@@ -36,18 +36,22 @@ export class CardImageComponent {
   protected readonly isBattlefield = computed(() => this.card().typeName.toLowerCase() === BATTLEFIELD_TYPE);
 
   /**
-   * Rotating a landscape image 90deg to fill a 5:7 portrait box means sizing it as if it were
-   * landscape *before* the rotation (width/height swapped relative to the box, plus a small
-   * buffer), then rotating the whole thing in place so it lands back over the box with room to
-   * spare. Real battlefield art is ~1038x744 (aspect ~1.395, checked against the actual CDN
-   * URLs) which is already almost an exact match for a 5:7 box rotated 90° (~1.4), so the buffer
-   * is just for rounding safety — object-cover then crops that sliver instead of leaving gaps
-   * (object-contain would letterbox on any mismatch, however small, making these look smaller
-   * than every other card in the grid).
+   * Rotating a landscape image 90deg to fill a 5:7 portrait box: pre-rotation, the element needs
+   * width = 100% of the box's HEIGHT and height = 100% of the box's WIDTH, so that after the 90°
+   * turn its footprint swaps back to exactly match the box (width<->height swap on rotation).
+   * Since the box's own aspect is fixed at 5:7, "100% of box height" expressed as a percentage of
+   * the box's OWN width is 7/5 = 140%, and "100% of box width" expressed as a percentage of the
+   * box's own height is 5/7 ≈ 71.4% — that's an exact geometric fit with zero forced crop beyond
+   * object-cover's normal per-image cropping, unlike a hand-tuned buffer which biases the crop
+   * unevenly if the source image's real aspect doesn't match the assumption exactly.
+   *
+   * `max-w-none` is required here: Tailwind's Preflight reset applies `max-width: 100%` to every
+   * <img> by default (sensible for normal responsive images), which silently clamps this box's
+   * intentional 140%-of-parent width back down to 100% unless explicitly overridden.
    */
   protected readonly imageSizingClass = computed(() =>
     this.isBattlefield()
-      ? 'absolute left-1/2 top-1/2 h-[75%] w-[145%] -translate-x-1/2 -translate-y-1/2 rotate-90 object-cover'
+      ? 'absolute left-1/2 top-1/2 h-[71.4%] w-[140%] max-w-none -translate-x-1/2 -translate-y-1/2 rotate-90 object-cover'
       : 'h-full w-full object-cover'
   );
 

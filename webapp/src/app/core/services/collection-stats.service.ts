@@ -30,6 +30,62 @@ export class CollectionStatsService {
   private readonly ownedCardStore = inject(OwnedCardStore);
   private readonly refData = inject(ReferenceDataService);
 
+
+  protected getRealTotal(setId: number): number {
+      let total = 0
+      for (const card of this.allCardStore.cards()){
+          const enrichCard = this.refData.enrich(card)
+          if (enrichCard.cardSet === setId){
+            if (enrichCard.alternative || enrichCard.overNumbered || enrichCard.signature){
+              continue
+            }
+            if (!["Battlefield", "Legend"].includes(enrichCard.typeName)){
+              total += 3
+            }
+            else{
+              total += 1
+            }
+          }
+      }
+      return total
+  }
+
+  protected getRealTotalColour(colourName: string): number {
+      let total = 0
+      for (const card of this.allCardStore.cards()){
+          const enrichCard = this.refData.enrich(card)
+          if (enrichCard.colourName.split('-').includes(colourName)){
+            if (enrichCard.alternative || enrichCard.overNumbered || enrichCard.signature){
+              continue
+            }
+            if (!["Legend"].includes(enrichCard.typeName)){
+              total += 3
+            }
+            else{
+              total += 1
+            }
+          }
+      }
+      return total
+  }
+
+  protected getRealTotalRarity(cardRarities: string): number{
+    let total = 0
+    
+    for(const card of this.allCardStore.cards()){
+      const enrichCard = this.refData.enrich(card)
+      if (enrichCard.rarityName === cardRarities){
+        if (!["Legend"].includes(enrichCard.typeName)){
+          total += 3
+        }
+        else{
+          total += 1
+        }
+      }
+    }
+
+    return total
+  }
   /**
    * The foundational join everything else here is built on: OwnedCard (just an id + quantity)
    * joined against the full card list and enriched with readable names. Every other computed
@@ -87,7 +143,7 @@ export class CollectionStatsService {
         owned: rows
           .filter((r) => r.card.cardRarity === rarity.id)
           .reduce((sum, r) => sum + r.quantity, 0),
-        total: this.allCardStore.cards().filter((c) => c.cardRarity === rarity.id).length * 3,
+        total: this.getRealTotalRarity(rarity.rarity),
       }))
       .filter((b) => b.total > 0); // hide rarities that don't exist in the DB at all
   });
@@ -105,12 +161,7 @@ export class CollectionStatsService {
           // means a card coloured "Fury-Chaos" counts toward BOTH the Fury and Chaos totals.
           .filter((r) => r.card.colourName.split('-').includes(base.colour))
           .reduce((sum, r) => sum + r.quantity, 0),
-        total: this.allCardStore
-          .cards()
-          .filter((c) => {
-            const colourName = this.refData.colourNameById().get(c.cardColour);
-            return colourName ? colourName.split('-').includes(base.colour) : false;
-          }).length,
+        total: this.getRealTotalColour(base.colour),
       }))
       .filter((b) => b.total > 0);
   });
@@ -120,7 +171,7 @@ export class CollectionStatsService {
     return this.refData.cardSets().map((set) => ({
       name: set.setName,
       owned: rows.filter((r) => r.card.cardSet === set.id).length,
-      total: set.totalCollectorNum, // the set's real total card count, not "cards loaded so far"
+      total: this.getRealTotal(set.id), // the set's real total card count, not "cards loaded so far"
     }));
   });
 }

@@ -20,19 +20,19 @@
     } @else {
       <!-- Stat tiles -->
       <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div class="panel px-5 py-4">
+        <div class="panel @container px-5 py-4">
           <p class="text-xs uppercase tracking-wide text-[var(--color-text-muted)]">Unique cards</p>
           <p class="mt-1 text-2xl font-semibold">{{ stats.totalUniqueOwned() }}</p>
         </div>
-        <div class="panel px-5 py-4">
+        <div class="panel @container px-5 py-4">
           <p class="text-xs uppercase tracking-wide text-[var(--color-text-muted)]">Total copies</p>
           <p class="mt-1 text-2xl font-semibold">{{ stats.totalCopiesOwned() }}</p>
         </div>
-        <div class="panel px-5 py-4">
+        <div class="panel @container px-5 py-4">
           <p class="text-xs uppercase tracking-wide text-[var(--color-text-muted)]">Estimated value</p>
           <p class="mt-1 text-2xl font-semibold text-[var(--color-gold)]">{{ stats.totalValue() | number: '1.2-2' }}</p>
         </div>
-        <div class="panel px-5 py-4">
+        <div class="panel @container px-5 py-4">
           <p class="text-xs uppercase tracking-wide text-[var(--color-text-muted)]">Completion</p>
           <p class="mt-1 text-2xl font-semibold">{{ stats.completionPct() | number: '1.1-1' }}%</p>
         </div>
@@ -41,8 +41,8 @@
       <!-- Breakdown panels — each renders a list of app-stat-bar rows built from
            CollectionStatsService; clicking one calls back into this component to toggle the
            matching filter, which then narrows the table further down the page. -->
-      <div class="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div class="panel px-5 py-4">
+      <div class="mb-6 grid grid-cols-1 gap-4 md:grid-cols-[repeat(auto-fit,minmax(320px,1fr))]">
+        <div class="panel @container px-5 py-4">
           <h2 class="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Sets</h2>
           <div class="flex flex-col gap-1">
             @for (row of stats.bySet(); track row.name) {
@@ -58,7 +58,7 @@
           </div>
         </div>
 
-        <div class="panel px-5 py-4">
+        <div class="panel @container px-5 py-4">
           <h2 class="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Rarity</h2>
           <div class="flex flex-col gap-1">
             @for (row of stats.byRarity(); track row.name) {
@@ -74,7 +74,7 @@
           </div>
         </div>
 
-        <div class="panel px-5 py-4">
+        <div class="panel @container px-5 py-4">
           <h2 class="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Elements</h2>
           <div class="flex flex-col gap-1">
             @for (row of stats.byColour(); track row.name) {
