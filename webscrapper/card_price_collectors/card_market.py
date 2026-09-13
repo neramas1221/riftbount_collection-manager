@@ -15,13 +15,25 @@ def get_card_market_data():
 
 
 def _update_card_price(id: int, price: float):
-    print(price)
-    res = requests.patch(f"{cfg.base_url}/api/all-card/{id}/card-price", params={"cardPrice": price})
-    print(res)
+    try:
+        requests.patch(f"{cfg.base_url}/api/all-card/{id}/card-price", params={"cardPrice": price})
+    except requests.HTTPError as e:
+        print(f"failed to create price for cardId: {id}")
 
 
 def update_card_price(id: int, price: float):
     _update_card_price(id, price)
+
+
+def populate_historic_prices(payload: dict):
+    _populate_historic_prices(payload)
+
+
+def _populate_historic_prices(payload: dict):
+    try:
+        requests.post(f"{cfg.base_url}/api/historic-price", json=payload)
+    except requests.HTTPError as e:
+        print(f"failed to create price for dict: {dict}")
 
 
 if __name__ == "__main":
