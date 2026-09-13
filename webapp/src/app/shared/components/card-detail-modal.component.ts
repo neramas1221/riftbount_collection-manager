@@ -7,7 +7,11 @@ import { ReferenceDataService } from '../../core/services/reference-data.service
 import { CardDetailModalService } from '../../core/services/card-detail-modal.service';
 import { PendingCardFilterService, PendingFilterKind } from '../../core/services/pending-card-filter.service';
 import { CardImageComponent } from './card-image.component';
-import { EnrichedCard } from '../../core/models/card.models';
+import { EnrichedCard, HistoricPrices } from '../../core/models/card.models';
+import { PriceHistoryService } from '../../core/services/price-history.service';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { of, switchMap } from 'rxjs';
+import { PlotlyModule } from 'angular-plotly.js';
 
 const BATTLEFIELD_TYPE = 'battlefield';
 const SPELL_TYPE = 'spell';
@@ -21,7 +25,7 @@ const SPELL_TYPE = 'spell';
  */
 @Component({
   selector: 'app-card-detail-modal',
-  imports: [DecimalPipe, CardImageComponent],
+  imports: [DecimalPipe, CardImageComponent, PlotlyModule],
   templateUrl: './card-detail-modal.component.html',
 })
 export class CardDetailModalComponent {
@@ -31,6 +35,7 @@ export class CardDetailModalComponent {
   private readonly refData = inject(ReferenceDataService);
   private readonly pendingFilter = inject(PendingCardFilterService);
   private readonly router = inject(Router);
+  private readonly prices = inject(PriceHistoryService);
 
   /**
    * Looks the active card up from AllCardStore's already-loaded list and enriches it — no
@@ -51,6 +56,65 @@ export class CardDetailModalComponent {
   protected readonly owned = computed(() => {
     const id = this.modal.activeCardId();
     return id === null ? null : (this.ownedCardStore.ownedByCardId().get(id) ?? null);
+  });
+
+  protected readonly priceHistory = toSignal(
+    toObservable(this.modal.activeCardId).pipe(
+      switchMap((id) =>  (id === null ? of([]) : this.prices.getCardHistoricPrice(id)))
+    ),
+    {initialValue: [] as HistoricPrices[]}
+  )
+
+  protected readonly chartLayout = {
+    paper_bgcolor: '#12151c',
+    plot_bgcolor: '#1a1e28',
+    font: { color: '#e8eaf0' },
+    xaxis: { gridcolor: '#2a2f3d', linecolor: '#2a2f3d' },
+    yaxis: { gridcolor: '#2a2f3d', linecolor: '#2a2f3d' },
+  };
+
+
+  protected readonly dailyAverage = computed(() => {
+    const grouped = new Map<string,  { prices: number[]; avg7Ds: number[]; avg30s: number[] }>();
+
+    for (const row of this.priceHistory()){
+      const existing = grouped.get(row.recordDate);
+
+      if (existing){
+        existing.prices.push(row.cardPrice);
+        existing.avg7Ds.push(row.avg7D)
+        existing.avg30s.push(row.avg30)
+      } else{
+         grouped.set(row.recordDate, { prices: [row.cardPrice], avg7Ds: [row.avg7D], avg30s: [row.avg30] })
+      }
+
+    }
+    
+    const average = (nums: number[]) => nums.reduce((sum, n) => sum + n, 0) / nums.length;
+    
+    const results: { date: string; averagePrice: number; averageAvg7D: number; averageAvg30: number }[] = [];
+    
+    for (const [date, group] of grouped) {
+      results.push({
+        date,
+        averagePrice: average(group.prices),
+        averageAvg7D: average(group.avg7Ds),
+        averageAvg30: average(group.avg30s),
+      });
+    }
+
+    results.sort((a, b) => a.date.localeCompare(b.date));
+
+    return results;
+  })
+
+  protected readonly chartData = computed(() => {
+    const data = this.dailyAverage();
+    const x = data.map((d) => d.date)
+    return [{x,y: data.map((d) => d.averagePrice), type: "scatter", mode: "lines", name: "Price"},
+            {x,y: data.map((d) => d.averageAvg7D), type: "scatter", mode: "lines", name: "7-day avg"},
+            {x,y: data.map((d) => d.averageAvg30), type: "scatter", mode: "lines", name: "30-day avg"},
+    ];
   });
 
   /** Keyboard shortcuts: Esc closes, arrow keys step prev/next — only while the modal is actually open. */

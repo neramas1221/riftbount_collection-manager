@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { AllCardService } from './all-card.service';
-import { PricePoint } from '../models/card.models';
+import { HistoricPrices, PricePoint } from '../models/card.models';
+import { HttpClient } from '@angular/common/http';
 
 /**
  * GET /api/all-card/{id}/price-history now exists, but it returns a single Float — the
@@ -12,6 +13,8 @@ import { PricePoint } from '../models/card.models';
 @Injectable({ providedIn: 'root' })
 export class PriceHistoryService {
   private readonly allCardService = inject(AllCardService);
+  private readonly http = inject(HttpClient);
+  private  readonly baseUrl = '/api/historic-price';
 
   /** Fetches the real current price, then generates a fake-but-consistent history ending at it. */
   getHistory(cardId: number, days = 90): Observable<PricePoint[]> {
@@ -68,4 +71,8 @@ export class PriceHistoryService {
 
     return points;
   }
+
+  getCardHistoricPrice(id: number): Observable<HistoricPrices[]>{
+    return this.http.get<HistoricPrices[]>(`${this.baseUrl}/cardId/${id}`)
+  } 
 }

@@ -121,3 +121,13 @@ export interface EnrichedCard extends AllCard {
   superTypeName: string | null;
   rarityName: string | null;
 }
+
+
+export interface HistoricPrices {
+  cardId: number; 
+  recordDate: string;
+  cardPrice: number;
+  avg7D: number;
+  avg30: number;
+  trend: number;
+}
