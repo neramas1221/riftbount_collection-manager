@@ -42,6 +42,13 @@ public class HistoricCardService {
         return mapToResponse(savedPrice);
     }
 
+    public List<HistoricCardPriceResponse> getPicesByCardId(Integer id){
+        return repository.findByCardId_Id(id)
+                         .stream()
+                         .map(this::mapToResponse)
+                         .collect(Collectors.toList());
+    }
+
     private HistoricCardPriceResponse mapToResponse(HistoricPrices entity){
         return HistoricCardPriceResponse.builder()
                                         .id(entity.getId())
