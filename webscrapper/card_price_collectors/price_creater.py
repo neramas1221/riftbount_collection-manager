@@ -16,10 +16,10 @@ def price_creater():
         card_price = 0.0 if card["avg30"] is None else card["avg30"]
         historic_card_payload["cardId"] = card["all_card_id"]
         historic_card_payload["recordDate"] = datetime.date.today().isoformat()
-        historic_card_payload["cardPrice"] = card["avg"]
-        historic_card_payload["avg7D"] = card["avg7"]
-        historic_card_payload["avg30"] = card["avg30"]
-        historic_card_payload["trend"] = card["trend"]
+        historic_card_payload["cardPrice"] = 0.0 if card["avg"] is None else card["avg"]
+        historic_card_payload["avg7D"] = 0.0 if card["avg7"] is None else card["avg7"]
+        historic_card_payload["avg30"] = 0.0 if card["avg30"] is None else card["avg30"]
+        historic_card_payload["trend"] = 0.0 if card["trend"] is None else card["trend"]
         populate_prices(card["all_card_id"], card_price)
         populate_historic_prices(historic_card_payload)
 

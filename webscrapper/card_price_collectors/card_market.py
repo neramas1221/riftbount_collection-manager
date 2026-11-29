@@ -16,8 +16,9 @@ def get_card_market_data():
 
 def _update_card_price(id: int, price: float):
     try:
-        requests.patch(f"{cfg.base_url}/api/all-card/{id}/card-price", params={"cardPrice": price})
-    except requests.HTTPError as e:
+        response = requests.patch(f"{cfg.base_url}/api/all-card/{id}/card-price", params={"cardPrice": price})
+        response.raise_for_status()
+    except (requests.HTTPError, requests.exceptions.RequestException) as e:
         print(f"failed to create price for cardId: {id}")
 
 
@@ -31,8 +32,9 @@ def populate_historic_prices(payload: dict):
 
 def _populate_historic_prices(payload: dict):
     try:
-        requests.post(f"{cfg.base_url}/api/historic-price", json=payload)
-    except requests.HTTPError as e:
+        response = requests.post(f"{cfg.base_url}/api/historic-price", json=payload)
+        response.raise_for_status()
+    except (requests.HTTPError, requests.exceptions.RequestException) as e:
         print(f"failed to create price for dict: {dict}")
 
 
