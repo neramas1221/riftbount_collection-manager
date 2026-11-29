@@ -41,7 +41,7 @@ public class AllCardService {
 
     public List<AllCardResponse> getAllCard() {
             return repository.findAll().stream()
-                .map(this::mapToResponse) // Much cleaner now!
+                .map(this::mapToResponse)
                 .collect(Collectors.toList());
         }
 
