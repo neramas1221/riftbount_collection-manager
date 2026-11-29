@@ -121,9 +121,12 @@ export class CardDetailModalComponent {
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
     if (this.modal.activeCardId() === null) return;
+    if (event.repeat) return;
     if (event.key === 'Escape') this.modal.close();
     if (event.key === 'ArrowLeft') this.modal.step(-1);
     if (event.key === 'ArrowRight') this.modal.step(1);
+    if (event.key === '+' || event.key === "=") this.changeQuantity(1);
+    if (event.key === '-') this.changeQuantity(-1);
   }
 
   /** +1/-1 stepper. Dropping to 0 or below removes the card from the collection instead of upserting a 0. */
